@@ -18,4 +18,12 @@ The page is encrypted with StatiCrypt, so this repository holds only the encrypt
 
 The classic version is at https://espynz.github.io/talambh-games/cards/classic.html (also linked from Cathair's start screen).
 
-The files are in `cards/`. The `index.html` at the top of the repository is the menu for all the games.
+## Strategoi
+
+Builds warbands for the tabletop wargame Strategoi and shows what every model costs: https://espynz.github.io/talambh-games/strategoi/
+
+The rulebook is at https://espynz.github.io/talambh-games/strategoi/strategoi-rules.pdf
+
+Both files are in `strategoi/`. Warbands are saved in the browser on each phone, and "Copy to share" moves one to another phone.
+
+The card game files are in `cards/`. The `index.html` at the top of the repository is the menu for all the games.
