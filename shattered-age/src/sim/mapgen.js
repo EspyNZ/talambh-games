@@ -59,7 +59,8 @@ export function makeWorld(opt) {
   const height = new Float32Array(H * H);
   const samp = (A, x, z) => { x = clamp(x, 0, N - 1.001); z = clamp(z, 0, N - 1.001); const xi = x | 0, zi = z | 0, fx = x - xi, fz = z - zi, i = zi * N + xi; return lerp(lerp(A[i], A[i + 1], fx), lerp(A[i + N], A[i + N + 1], fx), fz); };
   for (let z = 0; z < H; z++) for (let x = 0; x < H; x++) {
-    const cx = x / 2 - .5, cz = z / 2 - .5, d = samp(shore, cx, cz) + (fbm(n4, cx * .35, cz * .35, 3) - .5) * 1.1;
+    const cx = x / 2 - .5, cz = z / 2 - .5, wx = cx + (fbm(n2, cx * .45, cz * .45, 2) - .5) * 1.5, wz = cz + (fbm(n3, cx * .45, cz * .45, 2) - .5) * 1.5;
+    const d = samp(shore, wx, wz) * .4 + (samp(shore, wx + .8, wz) + samp(shore, wx - .8, wz) + samp(shore, wx, wz + .8) + samp(shore, wx, wz - .8)) * .15 + (fbm(n4, cx * .35, cz * .35, 3) - .5) * .7;
     let m = samp(mount, cx, cz); m = m * .7 + samp(mount, cx + 1.3, cz + .8) * .15 + samp(mount, cx - 1.1, cz - 1.2) * .15;
     let h;
     if (d > 0) {
