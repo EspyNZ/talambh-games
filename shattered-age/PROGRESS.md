@@ -7,7 +7,7 @@ It is kept off the public games site until ESPY says that it is ready.
 ## Where things are
 - `src/data`: everything with a name or a number in it (peoples, techs, buildings, goods, wonders, units, the Talambh map). Change the lore here.
 - `src/sim`: the whole game without any picture (maps, economy, war, diplomacy, missions, AI, battles). Runs in node.
-- `src/view`: the 3D campaign map (`map.js`), the battlefield (`field.js`), models.
+- `src/view`: the 3D campaign map (`map.js`), the battlefield (`field.js`), figures, ships and towns (`models.js`), trees and grass (`leaves.js`), shapes and shading (`kit.js`).
 - `src/ui`: title and people builder, top bar, panels, menus, saves. Every button is `data-a="action:args"`.
 - `src/main.js`: the clock, pointer and keys, orders on the map, saving.
 - `vendor`: three.js 0.188 and its licence.

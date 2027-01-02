@@ -144,9 +144,13 @@ function flow(s, N, land, shore, hAt, river, n) {
       const v = hAt(X + .5, Z + .5) * .8 + shore[j] * .22 + n(X * .3, Z * .3) * .7 + (dx && dz ? .05 : 0); if (v < bv) { bv = v; best = j; }
     }
     if (best < 0) return null; i = best; seen.add(i); path.push(i);
-    if (!land[i] || river[i]) return path;
+    if (!land[i] || river[i]) return straighten(path, N);
   }
   return null;
+}
+// A stream that doubles back on itself cuts through the neck of the loop.
+function straighten(path, N) {
+  const out = []; for (let i = 0; i < path.length; i++) { out.push(path[i]); const x = path[i] % N, z = path[i] / N | 0; for (let j = path.length - 1; j > i + 3; j--) { const X = path[j] % N, Z = path[j] / N | 0; if (Math.max(Math.abs(X - x), Math.abs(Z - z)) <= 3) { const n = Math.max(Math.abs(X - x), Math.abs(Z - z)); for (let k = 1; k < n; k++) out.push(Math.round(z + (Z - z) * k / n) * N + Math.round(x + (X - x) * k / n)); i = j - 1; break; } } } return out;
 }
 function regions(N, biome) {
   const id = new Int16Array(N * N).fill(-1), info = [], st = [];
