@@ -1,18 +1,16 @@
-# Talambh games
+# Talambh
 
-Games set in Talambh. Play them at https://espynz.github.io/talambh-games/
+The world of Talambh and the games set in it: https://espynz.github.io/talambh-games/
 
 ## The World of Talambh
 
-The World Bible, the map and the armies, with links to the games: https://espynz.github.io/talambh-games/world/
-
-All of it is open, with no password, and all of it is a draft. The files are in `world/`.
+The front page links to the World Bible, the map, the armies and the games. The World Bible, map and armies are all drafts. Their files are in `world/`.
 
 ## Heroes of Talambh
 
 A real-time strategy game in pixel art, still being built: https://espynz.github.io/talambh-games/heroes2/
 
-The page in `heroes2/` is one encrypted file. Its source is kept outside this repository. The first version has been retired, and its old address leads to the menu.
+It is open, with no password, and its source is in `heroes2/`. The first version has been retired, and its old address leads to the menu.
 
 ## Cathair
 
@@ -32,4 +30,4 @@ That page offers the warband maker (`war-captains/maker/`) and the rulebook PDF.
 
 The old addresses in `strategoi/` still work: the maker's leads to the new one, and the rulebook there is a copy of the new one.
 
-The card game files are in `cards/`. The `index.html` at the top of the repository is the menu for all the games.
+The card game files are in `cards/`. The `index.html` at the top of the repository is the front page.

@@ -40,7 +40,7 @@ def page(folder, src, title, over, sub, desc, subs_in_nav):
 <title>{title}</title><meta name="description" content="{desc}">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
 <link rel="stylesheet" href="../book.css"></head><body>
-<header class="leaf cover" id="contents"><p class="home"><a href="../">The World of Talambh</a></p><h1><span>{over}</span>Talambh</h1><p class="sub">{sub}</p><p class="draft">This is a draft, and will change.</p><nav>{nav}</nav></header>
+<header class="leaf cover" id="contents"><p class="home"><a href="../../">The World of Talambh</a></p><h1><span>{over}</span>Talambh</h1><p class="sub">{sub}</p><p class="draft">This is a draft, and will change.</p><nav>{nav}</nav></header>
 {nl.join(out)}
 <a class="up" href="#contents">Contents</a>
 </body></html>

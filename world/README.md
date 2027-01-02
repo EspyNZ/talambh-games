@@ -1,6 +1,6 @@
 # The World of Talambh
 
-Read it at https://espynz.github.io/talambh-games/world/
+Read it at https://espynz.github.io/talambh-games/
 
 Everything here is a **draft** and will change.
 
