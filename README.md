@@ -2,6 +2,12 @@
 
 Games set in Talambh. Play them at https://espynz.github.io/talambh-games/
 
+## The World of Talambh
+
+The World Bible, the map and the armies, with links to the games: https://espynz.github.io/talambh-games/world/
+
+All of it is open, with no password, and all of it is a draft. The files are in `world/`.
+
 ## Heroes of Talambh
 
 A real-time strategy game in pixel art, still being built: https://espynz.github.io/talambh-games/heroes2/

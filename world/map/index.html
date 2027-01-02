@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Talambh world map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+:root{--paper:#ead6ab;--paper2:#dfc793;--ink:#2c1c12;--soft:#654a33;--line:#a5824f;--red:#74201a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#867254;overscroll-behavior:none;color-scheme:light}
+body{font:17px/1.45 "IM Fell English",Georgia,serif;color:var(--ink)}
+#map{position:fixed;inset:0;background:#867254;touch-action:none}
+#ink{position:absolute;inset:0;z-index:450;pointer-events:none}
+.leaflet-container img.leaflet-tile{mix-blend-mode:normal}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;background:none;border:0;padding:0 10px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.card{position:fixed;z-index:1000;background:var(--paper);border:1px solid #6b4a2a;box-shadow:0 0 0 3px var(--paper),0 0 0 4px #6b4a2a66,0 6px 22px #0007}
+#top{top:12px;left:12px;right:12px;max-width:420px;display:flex;align-items:center}
+#q{flex:1;height:46px;border:0;background:none;padding:0 12px;font-size:17px}
+#q::placeholder{color:var(--soft)}
+#top button{border-left:1px solid var(--line);font-family:Cinzel,Georgia,serif;font-weight:600;font-size:14px;padding:0 14px}
+#hits{top:70px;left:12px;right:12px;max-width:420px;max-height:46vh;overflow:auto}
+#hits button{display:block;width:100%;text-align:left;border-bottom:1px solid #a5824f55;padding:7px 12px;line-height:1.25}
+small{color:var(--soft);font-size:15px}
+#layers{top:70px;left:12px;width:min(330px,calc(100vw - 24px));max-height:calc(100% - 210px);overflow:auto;padding:10px 12px}
+fieldset{border:0;margin:0 0 6px;padding:0}
+legend,h2{font:800 17px/1.2 Cinzel,Georgia,serif;color:var(--red);padding:0;margin:0 0 4px}
+label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+label input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.key{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:4px 0;line-height:1.2}
+.key i{flex:none;width:22px;height:22px;border:1px solid #0006}
+#time{left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;padding-bottom:4px}
+#time>button{font-size:26px;height:52px;padding:0}
+#age{line-height:1.15;padding:4px 2px;text-align:center;height:52px}
+#age b{display:block;font:800 17px/1.2 Cinzel,Georgia,serif;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#age small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dots{grid-column:1/-1;display:flex;padding:0 16px;position:relative}
+#dots::before{content:"";position:absolute;left:calc(16px + 6.25% - 2px);right:calc(16px + 6.25% - 2px);top:50%;height:2px;background:var(--line)}
+#dots button{flex:1;padding:0;min-height:34px;position:relative}
+#dots button::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-7px;border-radius:50%;border:1px solid #6b4a2a;background:var(--paper2)}
+#dots button[aria-current]::after{background:var(--red);width:18px;height:18px;margin:-10px}
+#sheet{left:12px;right:12px;bottom:122px;max-width:560px;margin:auto;max-height:44vh;overflow:auto;padding:12px 14px 14px}
+#sheet h2{font-size:22px;padding-right:44px}
+#sheet p{margin:6px 0;text-wrap:pretty}
+#sheet .x{position:absolute;right:2px;top:2px;width:44px;font-size:26px;padding:0}
+.go{display:block;width:100%;text-align:left;border-top:1px solid #a5824f77;padding:8px 0;line-height:1.3}
+.go b{color:var(--red)}
+.tag{display:inline-flex;align-items:center;gap:7px;background:var(--paper2);padding:2px 10px;margin:2px 4px 2px 0;min-height:34px;line-height:1.1}
+.tag i{width:14px;height:14px;flex:none;border:1px solid #0005}
+#zoom{right:12px;bottom:136px;display:grid}
+#zoom button{width:46px;height:46px;padding:0;font-size:25px;border-bottom:1px solid var(--line)}
+#zoom button:last-child{border:0;font-size:17px}
+.open #zoom,#layers:not([hidden])~#zoom{visibility:hidden}
+[hidden]{display:none!important}
+#wait{position:fixed;inset:auto 0 50%;text-align:center;color:#2c1c12;z-index:900;font-size:20px;pointer-events:none}
+@media(min-width:900px){#sheet{left:auto;right:16px;top:16px;bottom:auto;margin:0;width:390px;max-height:calc(100% - 180px)}.open #zoom{visibility:visible}}
+</style></head><body>
+<div id="map" role="application" aria-label="Zoomable map of Talambh"></div>
+<p id="wait">Unrolling the map…</p>
+<div id="top" class="card"><input id="q" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off"><button id="lb" aria-expanded="false" aria-controls="layers">Layers</button></div>
+<div id="hits" class="card" hidden></div>
+<div id="layers" class="card" hidden>
+  <fieldset><legend>Borders</legend>
+    <label><input type="radio" name="area" id="a-n" value="n">Nations</label>
+    <label><input type="radio" name="area" id="a-c" value="c">Cultures</label>
+    <label><input type="radio" name="area" id="a-0" value="">None, just the land</label></fieldset>
+  <fieldset><legend>Show</legend>
+    <label><input type="checkbox" id="l-roads">Roads</label>
+    <label><input type="checkbox" id="l-marks">Landmarks and battlefields</label>
+    <label><input type="checkbox" id="l-names">Names</label></fieldset>
+  <h2 id="kt"></h2><div id="key"></div>
+</div>
+<div id="zoom" class="card"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="za" aria-label="Show the whole world">All</button></div>
+<div id="sheet" class="card" hidden role="region" aria-live="polite"></div>
+<div id="time" class="card" role="group" aria-label="Timeline"><button id="prev" aria-label="Earlier age">‹</button><button id="age"></button><button id="next" aria-label="Later age">›</button><div id="dots"></div></div>
+<script src="leaflet.js"></script>
+<script>
+(async () => {
+  // Places and borders are in map units, 1904 x 1947. The picture has a 10 unit margin.
+  // Tiles are t/<level>-<x>-<y>.webp, 1536 px. Level 5 is the full picture at 6 px per map unit.
+  const $ = id => document.getElementById(id), W = 11544, H = 11802, U = 3 / 16, PAD = 10;
+  const ll = (x, y) => L.latLng(-(y + PAD) * U, (x + PAD) * U);
+  const bounds = L.latLngBounds([-H / 32, 0], [0, W / 32]);
+  const map = L.map('map', {crs: L.CRS.Simple, zoomSnap: 0, minZoom: -1.5, maxZoom: 5, maxBounds: bounds.pad(.2), maxBoundsViscosity: .8,
+    attributionControl: false, zoomControl: false, zoomAnimation: false, doubleClickZoom: false, wheelPxPerZoomLevel: 110});
+  L.imageOverlay('overview.webp', bounds, {pane: 'tilePane', zIndex: 0}).addTo(map);
+  const Tiles = L.TileLayer.extend({_initTile(t) { L.TileLayer.prototype._initTile.call(this, t); t.style.width = t.style.height = '384.6px'; }});
+  new Tiles('t/{z}-{x}-{y}.webp', {tileSize: 384, zoomOffset: 2, minNativeZoom: 0, maxNativeZoom: 3, minZoom: -2, maxZoom: 6,
+    bounds: L.latLngBounds([-H / 32 + .01, 0], [0, W / 32 - .01]), noWrap: true, keepBuffer: 1}).addTo(map);
+  const fit = () => map.fitBounds(bounds, {animate: false, paddingTopLeft: [0, 30], paddingBottomRight: [0, 90]});
+  fit();
+
+  const get = f => fetch(f).then(r => { if (!r.ok) throw Error(f); return r.json(); });
+  let ages, places, roads, spr, art = new Image();
+  try {
+    art.src = 'cities.webp';
+    let a; [a, places, roads, spr] = await Promise.all([get('ages.json'), get('places.json'), get('roads.json'), get('sprites.json'), art.decode()]);
+    ages = {cul: a[0].v, thr: a[1].v, list: a.slice(2)};
+    await Promise.race([Promise.all(['800 20px Cinzel', '18px "IM Fell English"', 'italic 18px "IM Fell English"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+  } catch (e) { $('wait').textContent = 'The map could not be unrolled. Please reload the page.'; return; }
+  $('wait').hidden = true;
+
+  const KIND = {capital: 'Capital', city: 'City', town: 'Town', village: 'Village', greathold: 'Great hold', hold: 'Hold', fort: 'Fortress', ruin: 'Ruin', mark: 'Landmark'};
+  const RANK = {capital: 0, ruin: 1, city: 2, greathold: 3, town: 4, hold: 5, fort: 6, mark: 7, village: 8};
+  // k is css pixels per map unit: when a kind of place appears, its smallest drawn width, its lettering size
+  const SHOW = {capital: 0, ruin: .3, city: .33, greathold: .4, town: .85, hold: .95, fort: 1.3, mark: 1.2, village: 1.9};
+  const MINW = {capital: 42, ruin: 34, city: 34, greathold: 34, town: 26, hold: 26, fort: 22, village: 20, mark: 14};
+  const TEXT = {capital: 16, ruin: 15, city: 15, greathold: 14, town: 14, hold: 14, fort: 13, mark: 14, village: 13};
+  const order = [...places].sort((a, b) => RANK[a.t] - RANK[b.t]), byY = [...places].sort((a, b) => a.y - b.y);
+  places.forEach((p, i) => { p.i = i; });
+
+  const st = {age: 5, area: 'n', roads: true, marks: true, names: true};
+  try { Object.assign(st, JSON.parse(localStorage.talambh || '{}')); } catch (e) {}
+  if (!ages.list[st.age]) st.age = 5;
+  const save = () => { try { localStorage.talambh = JSON.stringify(st); } catch (e) {} };
+  let picked = null, pickedArea = null;
+
+  const path = rings => { const p = new Path2D(); for (const r of rings) { const n = r.length, m = i => [(r[i % n] + r[(i + 2) % n]) / 2, (r[(i + 1) % n] + r[(i + 3) % n]) / 2]; p.moveTo(...m(0)); for (let i = 2; i <= n; i += 2) p.quadraticCurveTo(r[i % n], r[(i + 1) % n], ...m(i)); p.closePath(); } return p; };
+  const areas = () => {
+    const a = ages.list[st.age]; if (!st.area) return [];
+    return (st.area === 'n' ? a.n : a.c).map(o => { const c = o.c ? ages.cul[o.c] : o; o.path ||= path(o.p); return {o, name: c.name, col: c.col, d: c.d}; });
+  };
+  for (const t of Object.values(ages.thr)) t.path = path(t.p);
+  for (const r of roads) { r.path = new Path2D(); for (let i = 0; i < r.p.length; i += 2) r.path[i ? 'lineTo' : 'moveTo'](r.p[i] / 10, r.p[i + 1] / 10); }
+
+  const cv = document.createElement('canvas'); cv.id = 'ink'; $('map').append(cv); const g = cv.getContext('2d');
+  let due = 0, k = 1, ox = 0, oy = 0, labels = [], boxes = [];
+  const redraw = () => { due ||= requestAnimationFrame(draw); };
+  const measure = {}, wide = (s, f) => { const q = f + s; if (!measure[q]) { g.font = f; measure[q] = g.measureText(s).width; } return measure[q]; };
+  const serif = '"IM Fell English",Georgia,serif', caps = 'Cinzel,Georgia,serif';
+  const seaNames = [['The Raven Sea', 800, 560, 17], ['The Morning Sea', 1745, 790, 15], ['Gulf of Arden', 330, 1108, 13], ['The Inner Sea', 1290, 1300, 16], ['The Western Sea', 190, 1735, 16]];
+
+  function write(s, x, y, font, fill, halo, lw, space) {
+    g.font = font; if ('letterSpacing' in g) g.letterSpacing = (space || 0) + 'px';
+    if (halo) { g.lineWidth = lw || 4; g.strokeStyle = halo; g.strokeText(s, x, y); }
+    g.fillStyle = fill; g.fillText(s, x, y); if ('letterSpacing' in g) g.letterSpacing = '0px';
+  }
+  const hit = (b) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+
+  function draw() {
+    due = 0; const sz = map.getSize(), dpr = Math.min(3, devicePixelRatio || 1);
+    if (cv.width !== Math.round(sz.x * dpr) || cv.height !== Math.round(sz.y * dpr)) { cv.width = Math.round(sz.x * dpr); cv.height = Math.round(sz.y * dpr); cv.style.width = sz.x + 'px'; cv.style.height = sz.y + 'px'; }
+    k = U * Math.pow(2, map.getZoom()); const o = map.latLngToContainerPoint(ll(0, 0)); ox = o.x; oy = o.y;
+    const age = ages.list[st.age], world = () => g.setTransform(dpr * k, 0, 0, dpr * k, ox * dpr, oy * dpr), page = () => g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.lineJoin = g.lineCap = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (age.cold) { page(); const f = g.createLinearGradient(0, oy + 150 * k, 0, oy + 1250 * k); f.addColorStop(0, 'rgba(226,238,246,.72)'); f.addColorStop(.55, 'rgba(226,238,246,.5)'); f.addColorStop(1, 'rgba(226,238,246,0)'); g.fillStyle = f; g.fillRect(Math.max(0, ox + 20 * k), Math.max(0, oy), Math.min(sz.x, 1870 * k), sz.y); }
+    const A = areas(); world();
+    for (const a of A) {
+      g.save(); g.clip(a.o.path, 'evenodd'); g.fillStyle = a.col; g.globalAlpha = a.o === pickedArea ? .5 : Math.max(.13, .3 - k * .05); g.fill(a.o.path, 'evenodd');
+      g.globalAlpha = k > 3 ? .38 : .55; g.strokeStyle = a.col; g.lineWidth = Math.min(16, 9 / Math.max(k, .45)); g.stroke(a.o.path); g.restore();
+      g.globalAlpha = .75; g.strokeStyle = '#2c1c12'; g.lineWidth = .9 / k; g.stroke(a.o.path); g.globalAlpha = 1;
+    }
+    const thr = st.area === 'n' ? A.flatMap(a => a.o.t || []) : [];
+    if (k > .3) { g.setLineDash([5 / k, 4 / k]); g.strokeStyle = 'rgba(60,20,16,.75)'; g.lineWidth = 1.1 / k; for (const t of thr) g.stroke(ages.thr[t].path); g.setLineDash([]); }
+    if (st.roads && k > .4) for (const pass of [0, 1]) for (const r of roads) {
+      if (r.k > 1 && k < 1.6) continue; if (places[r.a].s[st.age] < 0 || places[r.b].s[st.age] < 0) continue;
+      const w = Math.min(r.k > 1 ? 2.2 : 3.4, Math.max(1, k * (r.k > 1 ? .7 : 1.1)));
+      g.strokeStyle = pass ? '#e6cf9c' : 'rgba(74,50,30,.9)'; g.lineWidth = (pass ? w * .55 : w + .8) / k; g.stroke(r.path);
+    }
+    page(); g.imageSmoothingQuality = 'high'; boxes = []; labels = [];
+    const seen = p => p.s[st.age] !== -1 && k >= SHOW[p.t] && (p.t !== 'mark' || st.marks) || p === picked && p.s[st.age] !== -1;
+    for (const p of byY) {
+      p.b = null; if (!seen(p)) continue; const x = ox + p.x * k, y = oy + p.y * k, s = p.s[st.age];
+      if (s === -2) { const r = MINW.mark / 2; p.b = [x - r, y - r, x + r, y + r]; }
+      else { const q = spr.sp[s], f = Math.max(k / spr.s, MINW[p.t] / q[2], k * 1.45 / spr.s); p.f = f; p.b = [x - q[4] * f, y - q[5] * f, x + (q[2] - q[4]) * f, y + (q[3] - q[5]) * f]; }
+      const off = p.b[2] < -60 || p.b[0] > sz.x + 60 || p.b[3] < -60 || p.b[1] > sz.y + 60;
+      if (p === picked && !off) { g.fillStyle = 'rgba(250,226,150,.75)'; g.beginPath(); g.ellipse(x, y, (p.b[2] - p.b[0]) * .62 + 4, (p.b[2] - p.b[0]) * .34 + 4, 0, 0, 7); g.fill(); g.strokeStyle = '#74201a'; g.lineWidth = 2; g.stroke(); }
+      if (off) continue;
+      if (s === -2) { const r = 6.5; g.beginPath(); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4, d = i % 2 ? r * .42 : r; g.lineTo(x + d * Math.sin(t), y - d * Math.cos(t)); } g.closePath(); g.fillStyle = '#8c2219'; g.fill(); g.strokeStyle = '#f2e2bb'; g.lineWidth = 1.2; g.stroke(); }
+      else { const q = spr.sp[s]; g.drawImage(art, q[0], q[1], q[2], q[3], p.b[0], p.b[1], q[2] * p.f, q[3] * p.f); }
+    }
+    if (!st.names) return;
+    const tag = p => {
+      const t = TEXT[p.t], f = (p.t === 'mark' ? 'italic ' : '') + Math.round(t * Math.min(1.35, Math.max(1, .8 + k * .09))) + 'px ' + serif, w = wide(p.n, f) + 6, h = t * 1.1, x = (p.b[0] + p.b[2]) / 2;
+      for (const [X, Y] of [[x, p.b[3] + h * .55], [x, p.b[1] - h * .5], [p.b[2] + w / 2, oy + p.y * k - 3], [p.b[0] - w / 2, oy + p.y * k - 3]]) {
+        const b = [X - w / 2, Y - h / 2, X + w / 2, Y + h / 2]; if (hit(b)) continue; boxes.push(b); return [p.n, X, Y, f];
+      }
+    };
+    const later = [], vis = order.filter(p => p.b && p.b[2] > -90 && p.b[0] < sz.x + 90 && p.b[3] > -40 && p.b[1] < sz.y + 40);
+    for (const p of vis) if (RANK[p.t] < 1 || p === picked) { boxes.push(p.b); }
+    for (const p of vis) if (RANK[p.t] < 1 || p === picked) { const t = tag(p); t && later.push(t); }
+    // names of countries and peoples
+    for (const a of A) {
+      if (!a.o.l || k > 2.6) continue; const [x, y, s] = a.o.l, fs = Math.max(10.5, Math.min(23, s * k * .078)), f = '800 ' + fs.toFixed(1) + 'px ' + caps, sp = fs * .08;
+      const words = a.name.split(' '), lines = [''], lim = Math.max(s * k * .95, fs * 7); for (const w of words) { const t = (lines.at(-1) + ' ' + w).trim(); if (lines.at(-1) && wide(t, f) > lim) lines.push(w); else lines[lines.length - 1] = t; }
+      const w = Math.max(...lines.map(q => wide(q, f) + sp * q.length)), h = fs * 1.12 * lines.length; if (w > s * k * 2.1) continue;
+      spot: for (const dy of [0, .1, -.1, .2, -.2, .3]) for (const dx of [0, .12, -.12]) {
+        const X = ox + (x + dx * s) * k, Y = oy + (y + dy * s) * k, b = [X - w / 2 - 3, Y - h / 2, X + w / 2 + 3, Y + h / 2]; if (hit(b)) continue; boxes.push(b);
+        lines.forEach((q, i) => later.push([q, X, Y + (i - (lines.length - 1) / 2) * fs * 1.12, f, '#5d1510', 4.5, sp])); break spot;
+      } 
+    }
+    if (k > .5) for (const t of thr) { const q = ages.thr[t], f = 'italic ' + Math.min(24, 11 + k * 5).toFixed(0) + 'px ' + serif, w = wide(q.name, f), X = ox + q.l[0] * k, Y = oy + (q.l[1] + 9) * k, b = [X - w / 2, Y - 9, X + w / 2, Y + 9]; if (k < 3 && !hit(b)) { boxes.push(b); later.push([q.name, X, Y, f, '#5d1510', 4]); } }
+    for (const p of vis) if (RANK[p.t] >= 1 && p !== picked) { const b = p.b, c = [b[0] + 2, b[1] + 3, b[2] - 2, b[3]]; p.ok = RANK[p.t] < 5 || !hit(c); boxes.push(c); }
+    for (const p of vis) if (RANK[p.t] >= 1 && p !== picked) { const t = tag(p); t && later.push(t); }
+    if (oy > 46 + 110 * k) write('Talambh', ox + 952 * k, oy - 68 * k, '800 ' + Math.round(130 * k) + 'px ' + caps, '#5d1510', '', 0, 12 * k);
+    for (const [s, x, y, z] of seaNames) { const fs = Math.max(13, Math.min(34, z * k * 1.7)), X = ox + x * k, Y = oy + y * k; write(s, X, Y, 'italic ' + fs.toFixed(0) + 'px ' + serif, 'rgba(20,38,46,.9)', 'rgba(150,180,180,.35)', 3, fs * .05); }
+    for (const t of later) write(t[0], t[1], t[2], t[3], t[4] || '#25160d', 'rgba(238,220,178,.88)', t[5] || 3.6, t[6]);
+  }
+  map.on('move zoom resize viewreset', redraw);
+
+  // ---------- reading about things
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const sheet = $('sheet');
+  function open(...kids) { const x = el('button', '×', 'x'); x.ariaLabel = 'Close'; x.onclick = close; sheet.replaceChildren(x, ...kids.filter(Boolean)); sheet.hidden = false; sheet.scrollTop = 0; document.body.classList.add('open'); $('layers').hidden = true; $('lb').ariaExpanded = false; $('hits').hidden = true; redraw(); }
+  function close() { sheet.hidden = true; picked = pickedArea = null; document.body.classList.remove('open'); redraw(); }
+  const inside = (o, x, y) => { g.setTransform(1, 0, 0, 1, 0, 0); return g.isPointInPath(o.path, x, y, 'evenodd'); };
+  const find = (list, x, y) => list.find(o => { o.path ||= path(o.p); return inside(o, x, y); });
+  const chip = (name, col, fn) => { const b = el('button', '', 'tag'), i = el('i'); i.style.background = col; b.append(i, name); b.onclick = fn; return b; };
+  const fly = (x, y, zoom) => { const narrow = innerWidth < 900, z = Math.max(map.getZoom(), zoom), q = map.project(ll(x, y), z); q.y += narrow ? innerHeight * .2 : 0;
+    matchMedia('(prefers-reduced-motion:reduce)').matches ? map.setView(map.unproject(q, z), z) : map.flyTo(map.unproject(q, z), z, {duration: .9}); };
+  function area(o, kind, move) {
+    const c = o.c ? ages.cul[o.c] : o; st.area = kind; save(); sync(); open(el('h2', c.name), el('p', c.d)); pickedArea = o; picked = null;
+    const names = order.filter(p => p.s[st.age] !== -1 && p.t !== 'mark' && RANK[p.t] < 5 && inside(o, p.x, p.y)).slice(0, 7);
+    if (names.length) { const d = el('div'); d.append(el('small', 'Chief places')); d.append(el('br')); for (const p of names) { const b = el('button', p.n, 'tag'); b.onclick = () => place(p, true); d.append(b); } sheet.append(d); }
+    if (move && o.l) fly(o.l[0], o.l[1], Math.log2(Math.min(innerWidth, 800) / (o.l[2] * 1.9) / U)); redraw();
+  }
+  function place(p, move) {
+    const a = ages.list[st.age], n = find(a.n, p.x, p.y), c = a.c.find(c => c.c === p.c), ch = p.e[st.age];
+    const t = Object.values(ages.thr).find(t => inside(t, p.x, p.y)), inT = n && n.t && n.t.length && t;
+    const state = ch === '-' ? 'Nothing stands here in this age.' : ch === 's' ? 'In this age it is smaller and younger than the description below.' : ch === 'r' && p.t !== 'ruin' ? 'In this age it is a ruin.' : ch === 'b' ? 'In this age it is burning.' : '';
+    const sub = el('p'); sub.append(el('small', KIND[p.t] + (inT && p.t !== 'mark' ? ' in the thronate of ' + t.name : '')));
+    const tags = el('div'); if (n) tags.append(chip(n.name, n.col, () => area(n, 'n'))); if (c) tags.append(chip(ages.cul[p.c].name, ages.cul[p.c].col, () => area(c, 'c')));
+    const near = roads.filter(r => (r.a === p.i || r.b === p.i) && places[r.a].s[st.age] !== -1 && places[r.b].s[st.age] !== -1).sort((a, b) => a.km - b.km).slice(0, 5), rd = el('div');
+    if (near.length) { rd.append(el('small', 'By road')); rd.append(el('br')); for (const r of near) { const q = places[r.a === p.i ? r.b : r.a], d = Math.max(1, Math.round(r.km / 35)), b = el('button', q.n + ', ' + (d === 1 ? 'a day' : d + ' days'), 'tag'); b.onclick = () => place(q, true); rd.append(b); } }
+    const src = el('p'); src.append(el('small', ['New on the map. The name and description are suggestions.', 'From the original map. The description is a suggestion.', 'From the lore.'][p.o]));
+    open(el('h2', p.n), sub, state && el('p', state), el('p', p.d), tags, rd, src); picked = p; pickedArea = null; if (move) fly(p.x, p.y, {capital: 2.6, ruin: 2.6, city: 2.9, greathold: 2.9}[p.t] || 3.7); redraw();
+  }
+  function story() {
+    const a = ages.list[st.age], kids = [el('h2', a.k), el('p', a.d)];
+    for (const e of a.ev) { const b = el('button', '', 'go'), s = el('b', e.t); b.append(s, el('br'), e.d); b.onclick = () => { fly(e.x, e.y, 2.3); const p = places.find(p => p.x === e.x && p.y === e.y && p.s[st.age] !== -1); if (p) { picked = p; redraw(); } }; kids.push(b); }
+    open(...kids);
+  }
+  map.on('click', e => {
+    $('hits').hidden = true; if (!$('layers').hidden) { $('layers').hidden = true; $('lb').ariaExpanded = false; return; }
+    const c = e.containerPoint; let best = null, bd = 1e9;
+    for (const p of places) if (p.b) { const dx = Math.max(p.b[0] - c.x, 0, c.x - p.b[2]), dy = Math.max(p.b[1] - c.y, 0, c.y - p.b[3] - 14), d = Math.hypot(dx, dy) * 3 + Math.hypot((p.b[0] + p.b[2]) / 2 - c.x, (p.b[1] + p.b[3]) / 2 - c.y) * .3; if (Math.hypot(dx, dy) < 14 && d < bd) { bd = d; best = p; } }
+    if (best) return place(best);
+    const x = (c.x - ox) / k, y = (c.y - oy) / k, a = st.area && areas().find(a => inside(a.o, x, y)); if (a) area(a.o, st.area); else close();
+  });
+  map.on('dblclick', e => map.flyTo(e.latlng, Math.min(5, map.getZoom() + 1), {duration: .35}));
+
+  // ---------- controls
+  function sync() {
+    const a = ages.list[st.age]; $('age').replaceChildren(el('b', a.k), el('small', a.w + ', tap to read'));
+    [...$('dots').children].forEach((b, i) => i === st.age ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    $('prev').disabled = st.age === 0; $('next').disabled = st.age === ages.list.length - 1; $('prev').style.opacity = $('prev').disabled ? .3 : 1; $('next').style.opacity = $('next').disabled ? .3 : 1;
+    $(st.area === 'n' ? 'a-n' : st.area === 'c' ? 'a-c' : 'a-0').checked = true; for (const q of ['roads', 'marks', 'names']) $('l-' + q).checked = st[q];
+    $('kt').textContent = st.area === 'n' ? 'Nations in this age' : st.area === 'c' ? 'Peoples in this age' : '';
+    $('key').replaceChildren(...areas().map(q => { const b = el('button', '', 'key'), i = el('i'); i.style.background = q.col; b.append(i, q.name); b.onclick = () => area(q.o, st.area, true); return b; }));
+    redraw();
+  }
+  function setAge(i) { if (!ages.list[i]) return; st.age = i; save(); const was = picked, open_ = !sheet.hidden; pickedArea = null; sync(); if (was && open_) place(was); else if (open_) story(); }
+  ages.list.forEach((a, i) => { const b = el('button'); b.ariaLabel = a.k; b.title = a.k; b.onclick = () => setAge(i); $('dots').append(b); });
+  $('prev').onclick = () => setAge(st.age - 1); $('next').onclick = () => setAge(st.age + 1); $('age').onclick = () => { picked = null; story(); };
+  $('lb').onclick = () => { const h = $('layers').hidden; if (h) close(); $('layers').hidden = !h; $('lb').ariaExpanded = h; $('hits').hidden = true; };
+  document.querySelectorAll('[name=area]').forEach(r => { r.onchange = () => { st.area = r.value; pickedArea = null; save(); sync(); }; });
+  for (const q of ['roads', 'marks', 'names']) $('l-' + q).onchange = e => { st[q] = e.target.checked; save(); redraw(); };
+  $('zi').onclick = () => map.flyTo(map.getCenter(), Math.min(5, map.getZoom() + 1), {duration: .35}); $('zo').onclick = () => map.flyTo(map.getCenter(), Math.max(-1.5, map.getZoom() - 1), {duration: .35}); $('za').onclick = () => { close(); fit(); };
+  const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const seek = () => {
+    const q = plain($('q').value.trim()), box = $('hits'); if (!q) { box.hidden = true; return; } $('layers').hidden = true;
+    const f = order.filter(p => plain(p.n).includes(q)).sort((a, b) => plain(b.n).startsWith(q) - plain(a.n).startsWith(q)).slice(0, 12);
+    box.replaceChildren(...f.map(p => { const b = el('button', p.n + ' '); b.append(el('small', KIND[p.t] + (p.s[st.age] === -1 ? ', in another age' : ''))); b.onclick = () => { $('q').value = ''; $('q').blur(); let i = st.age; if (p.s[i] === -1) { i = p.s.findLastIndex(s => s !== -1); st.age = i; save(); sync(); } place(p, true); }; return b; }));
+    if (!f.length) { const n = el('p', 'No place by that name.'); n.style.margin = '12px'; box.append(n); } box.hidden = false;
+  };
+  $('q').oninput = seek; $('q').onfocus = seek; $('q').onkeydown = e => { if (e.key === 'Enter') { const b = $('hits').querySelector('button'); b && b.click(); } if (e.key === 'Escape') { $('hits').hidden = true; $('q').blur(); } };
+  addEventListener('keydown', e => { if (e.target === $('q')) return; if (e.key === 'Escape') close(); });
+  let moved = false; map.on('dragstart zoomstart', () => { moved = true; }); map.on('resize', () => { if (!moved) fit(); });
+  sync(); window.__map = map; window.__st = st; window.__place = n => place(places.find(p => p.n === n), true);
+})();
+</script></body></html>
