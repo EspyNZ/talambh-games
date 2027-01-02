@@ -3,7 +3,7 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const n0 = v => Math.abs(v) >= 10000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v).toLocaleString('en');
 export const n1 = v => Math.abs(v) >= 100 ? n0(v) : (Math.round(v * 10) / 10).toString();
-export const sg = (v, f = n1) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
+export const sg = (v, f = n1) => { const t = f(Math.abs(v)); return (+t === 0 ? '' : v > 0 ? '+' : v < 0 ? '−' : '') + t; };
 export const pct = v => Math.round(v * 100) + '%';
 // A list of reasons becomes a hint: one line each, with its number.
 export const why = (title, parts, total, f = sg) => `data-tip="${esc(JSON.stringify({ t: title, p: parts.map(([a, b]) => [a, typeof b === 'number' ? f(b) : b, typeof b === 'number' ? Math.sign(b) : 0]), s: total }))}"`;

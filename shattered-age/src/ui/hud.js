@@ -41,7 +41,7 @@ export function plates(box) {
 export const clearPlates = () => { for (const e of pool.values()) e.remove(); pool.clear(); };
 
 // ---------- notices
-export function note(n) { const box = $('#notes'), e = document.createElement('button'); e.className = 'note ' + (n.kind || 'info'); e.innerHTML = ico({ bad: 'unrest', good: 'star', great: 'crown', war: 'swords', tech: 'book', person: 'people', minor: 'work' }[n.kind] || 'scroll') + `<span>${esc(n.text)}</span>`; if (n.x !== undefined) e.dataset.a = `go:${n.x}:${n.z}`; else if (n.kind === 'tech') e.dataset.a = 'toTech:' + n.id; else if (n.mission) e.dataset.a = 'menu:quest'; box.append(e); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => { e.classList.add('off'); setTimeout(() => e.remove(), 400); }, { minor: 3500, info: 7000 }[n.kind || 'info'] || 9500); }
+export function note(n) { const box = $('#notes'), e = document.createElement('button'); e.className = 'note ' + (n.kind || 'info') + (n.said ? ' said' : ''); e.innerHTML = ico({ bad: 'unrest', good: 'star', great: 'crown', war: 'swords', tech: 'book', person: 'people', minor: 'work' }[n.kind] || 'scroll') + `<span>${esc(n.text)}</span>`; if (n.x !== undefined) e.dataset.a = `go:${n.x}:${n.z}`; else if (n.kind === 'tech') e.dataset.a = 'toTech:' + n.id; else if (n.mission) e.dataset.a = 'menu:quest'; box.append(e); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => { e.classList.add('off'); setTimeout(() => e.remove(), 400); }, { minor: 3500, info: 7000 }[n.kind || 'info'] || 9500); }
 
 // ---------- questions from others
 export function asks() {

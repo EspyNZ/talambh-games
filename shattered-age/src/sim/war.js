@@ -94,11 +94,12 @@ export function storm(g, t) { if (!canStorm(g, t)) return 'They need rams, ladde
 
 // ---------- battles
 export const groundAt = (g, x, z) => { const b = g.W.biome[cellOf(g, x, z)]; return ['sea', 'sea', 'grass', 'plain', 'forest', 'hill', 'mountain', 'desert', 'plain', 'snow', 'marsh', 'ash'][b]; };
+export const openGate = (g, k, t) => (g.s.ks[k].gates?.[t.k] || 0) > g.s.t; // a gate left open by spies
 export function battleSpec(g, p) {
   const { s } = g, a = s.armies[p.att], d = p.def ? s.armies[p.def] : null, t = p.sett ? s.setts[p.sett] : null, kd = d ? d.k : t.k; const near = (k, x, z, sea, not) => Object.values(s.armies).filter(q => q.sea === sea && !q.aboard && q.kind === 'army' && !not.includes(q.id) && friendly(g, k, q.k) && (q.k === k || !atWar(g, q.k, k)) && hostileAny(g, q.k, k === a.k ? kd : a.k) && dist2(q.x, q.z, x, z) < 3 && q.rest <= 0); const P = d || t;
   const au = [[a, a.units]], du = d ? [[d, d.units]] : []; for (const q of near(a.k, a.x, a.z, a.sea, [a.id, d?.id])) au.push([q, q.units]); for (const q of near(kd, P.x, P.z, a.sea, [a.id, d?.id])) du.push([q, q.units]); const G = t && !a.sea ? garrison(g, t) : [];
   const flat = L => L.flatMap(([q, u]) => u).sort((x, y) => y.n / stats0(g, y) - x.n / stats0(g, x)).slice(0, MAXU); const A = flat(au), D = [...flat(du), ...G].slice(0, MAXU); const S = [{ k: a.k, name: s.ks[a.k].civ.name, K: s.ks[a.k], units: A, from: au.map(q => q[0].id) }, { k: kd, name: s.ks[kd].civ.name, K: s.ks[kd], units: D, from: du.map(q => q[0].id) }];
-  const wl = t && !p.relief && !a.sea ? Math.max(0, wallsOf(g, t) - (t.siege && t.siege.breach >= 1 ? 2 : 0)) : 0; return { sea: a.sea, ground: a.sea ? 'sea' : groundAt(g, P.x, P.z), seed: (s.t * 7 + a.id * 13) >>> 0, wall: wl, sides: S, x: P.x, z: P.z, sett: t ? t.id : 0, relief: p.relief || 0, att: a.id, def: d ? d.id : 0 };
+  const wl = t && !p.relief && !a.sea ? Math.max(0, wallsOf(g, t) - (t.siege && t.siege.breach >= 1 ? 2 : 0)) : 0; return { sea: a.sea, ground: a.sea ? 'sea' : groundAt(g, P.x, P.z), seed: (s.t * 7 + a.id * 13) >>> 0, wall: wl, hole: wl && openGate(g, a.k, t) ? 1 : 0, sides: S, x: P.x, z: P.z, sett: t ? t.id : 0, relief: p.relief || 0, att: a.id, def: d ? d.id : 0 };
 }
 const stats0 = (g, u) => 60; const hostileAny = (g, a, b) => hostile(g, a, b);
 export function startBattle(g, p) {

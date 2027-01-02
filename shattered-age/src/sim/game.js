@@ -5,7 +5,10 @@ import * as E from './economy.js'; import * as W from './war.js'; import * as D 
 import { THREATS } from '../data/people.js'; import { TECHS, TECH_LIST } from '../data/techs.js'; import { B } from './mapgen.js';
 
 const { STEP, ECON, settsOf, armiesOf, rel, tell } = C;
-export function create(opt) { const g = wire(C.newGame(opt)); for (const K of g.s.ks) autoDesigns(g, K); E.findRoutes(g); E.economy(g); for (const K of g.s.ks) { E.noticeDeposits(g, K); } M.missions(g); see(g); return g; }
+export function create(opt) { const g = wire(C.newGame(opt)); for (const K of g.s.ks) autoDesigns(g, K); E.findRoutes(g); E.economy(g); for (const K of g.s.ks) { E.noticeDeposits(g, K); } M.missions(g); see(g); knowHome(g); return g; }
+function knowHome(g) { // every people knows the country around its first fires
+  const K = g.s.ks[g.s.player], c = K && C.capital(g, K), X = g.rt.seen, N = g.W.N, R = 15; if (!c || !X) return; for (let z = Math.max(0, c.z - R | 0); z < Math.min(N, c.z + R); z++) for (let x = Math.max(0, c.x - R | 0); x < Math.min(N, c.x + R); x++) if ((x - c.x) ** 2 + (z - c.z) ** 2 < R * R) X[z * N + x] = 1;
+}
 export function load(s) { const g = wire(C.fromState(s)); E.economyFlows?.(g); for (const K of s.ks) if (K.alive) for (const t of settsOf(g, K.id)) g.rt.flows[t.id] = E.yields(g, t); see(g); return g; }
 function wire(g) {
   g.techName = t => TECHS[t].name.toLowerCase(); g.refreshNow = () => C.refresh(g); g.hooks = {
